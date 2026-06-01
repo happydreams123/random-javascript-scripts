@@ -1,32 +1,86 @@
-<!-- 1. Create a button for the user to click -->
-<button id="launchBtn">Launch Matrix Rain</button>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Matrix Rain Launcher</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; margin-top: 50px; }
+        button { padding: 15px 30px; font-size: 18px; cursor: pointer; }
+    </style>
+</head>
+<body>
 
-<script>
-document.getElementById('launchBtn').addEventListener('click', () => {
-    // 2. Open the tab immediately inside the click event to bypass popup blockers
-    const newTab = window.open('about:blank', '_blank');
-    
-    if (!newTab) {
-        alert("Popup blocked! Please allow popups for this site.");
-        return;
-    }
+    <button id="launchBtn">Launch Matrix Rain</button>
 
-    // 3. Fetch the external script
-    fetch('https://githubusercontent.com')
-        .then(response => {
-            if (!response.ok) throw new Error('Network response was not ok');
-            return response.text();
-        })
-        .then(matrixCode => {
-            // 4. Inject the script elements into the newly opened tab
-            const script = newTab.document.createElement('script');
-            script.textContent = matrixCode;
-            newTab.document.head.appendChild(script);
-        })
-        .catch(err => {
-            console.error('Failed to fetch or execute script:', err);
-            // Clean up by closing the empty tab if the fetch fails
-            newTab.close(); 
+    <script>
+    // Local fallback code ensures the Matrix Rain runs smoothly via file:///
+    const localMatrixScript = `
+        const canvas = document.createElement('canvas');
+        document.body.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const fontSize = 16;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+        
+        function draw() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0F0';
+            ctx.font = fontSize + 'px monospace';
+            
+            for(let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if(drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(draw, 33);
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
         });
-});
-</script>
+    `;
+
+    document.getElementById('launchBtn').addEventListener('click', () => {
+        const newTab = window.open('about:blank', '_blank');
+        if (!newTab) {
+            alert("Popup blocked! Change your browser settings to allow popups.");
+            return;
+        }
+
+        // Apply visual styling directly to prevent an unpleasant white flash
+        newTab.document.body.style.margin = "0";
+        newTab.document.body.style.backgroundColor = "black";
+        newTab.document.body.style.overflow = "hidden";
+
+        // Try downloading the file online first
+        fetch('https://githubusercontent.com')
+            .then(res => {
+                if (!res.ok) throw new Error();
+                return res.text();
+            })
+            .then(onlineCode => {
+                // If the online fetch works, clear background and run online script
+                injectScript(newTab, onlineCode);
+            })
+            .catch(() => {
+                // Local file protocol mode: run local matrix logic
+                console.log("Running local Matrix script fallback safely...");
+                injectScript(newTab, localMatrixScript);
+            });
+    });
+
+    function injectScript(targetWindow, codeText) {
+        const script = targetWindow.document.createElement('script');
+        script.textContent = codeText;
+        targetWindow.document.head.appendChild(script);
+    }
+    </script>
+</body>
+</html>
