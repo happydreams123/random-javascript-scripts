@@ -1,20 +1,19 @@
-//Collatz Conjecture Script
+// Collatz Conjecture Script (BigInt, Iterative)
 
-let x = 100; //Replace with any natural number desired
+let x = 100n;
 
 function algs() {
-    if ((x % 2) === 0) {
-        x = x / 2;
-    } else {
-        x = (3 * x) + 1;
+    while (x !== 1n) {
+        if (x % 2n === 0n) {
+            x /= 2n;
+        } else {
+            x = (3n * x) + 1n;
+        }
+
+        console.log(x.toString());
     }
 
-    if (x !== 1) {
-        console.log(x);
-        algs();
-    } else {
-        console.log("Done!");
-    }
+    console.log("Done!");
 }
 
 algs();
